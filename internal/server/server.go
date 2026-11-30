@@ -54,16 +54,6 @@ func (s *Server) Shutdown(ctx context.Context) error {
 	return nil
 }
 
-func (s Server) registerRoutes() {
-	s.router.GET("/healthz", healthz)
-}
-
 type healthResponse struct {
-	Status string
-}
-
-func healthz(c *gin.Context) {
-	c.JSON(http.StatusOK, healthResponse{
-		Status: "ok",
-	})
+	Status string `json:"status"`
 }
