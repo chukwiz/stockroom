@@ -11,8 +11,8 @@ import (
 type LookupFunc func(key string) (string, bool)
 
 var (
-	ErrMissingConfig = errors.New("missing config")
-	ErrInvalidConfig = errors.New("invalid config")
+	ErrMissingConfig = errors.New("config: missing required value")
+	ErrInvalidConfig = errors.New("config: invalid config value")
 )
 
 const (
@@ -39,7 +39,7 @@ func Load() (*Config, error) {
 }
 
 func LoadFrom(lookup LookupFunc) (*Config, error) {
-	appEnv, appEnvErr := validateAppEnv(lookup, "APP_ENV")
+	appEnv, appEnvErr := requireAppEnv(lookup, "APP_ENV")
 	addr := stringOr(lookup, "HTTP_ADDR", ":8080")
 	readHeaderTimeout, readHeaderTimeoutErr := durationOr(lookup, "HTTP_READ_HEADER_TIMEOUT", 5*time.Second)
 	readTimeout, readTimeoutErr := durationOr(lookup, "HTTP_READ_TIMEOUT", 10*time.Second)
@@ -111,7 +111,7 @@ func durationOr(lookup LookupFunc, key string, def time.Duration) (time.Duration
 	return duration, nil
 }
 
-func validateAppEnv(lookup LookupFunc, key string) (string, error) {
+func requireAppEnv(lookup LookupFunc, key string) (string, error) {
 	appEnv, err := requireString(lookup, key)
 	if err != nil {
 		return "", err

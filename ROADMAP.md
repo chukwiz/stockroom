@@ -5,10 +5,10 @@
 ## Phase 1 — Skeleton
 Concepts: project layout, `context`, OS signals, server timeouts, graceful shutdown
 - [x] `go mod init`, add Gin
-- [ ] `internal/config`: `Config` struct + `Load()` from env, `ErrMissingConfig`
-- [ ] `internal/server`: `Server` wrapping our own `http.Server` (not `router.Run()`), with timeouts
-- [ ] `gin.New()` + `gin.Recovery()` (not `gin.Default()`)
-- [ ] `GET /healthz`
+- [x] `internal/config`: `Config` struct + `Load()` from env, `ErrMissingConfig`
+- [x] `internal/server`: `Server` wrapping our own `http.Server` (not `router.Run()`), with timeouts
+- [x] `gin.New()` + `gin.Recovery()` (not `gin.Default()`)
+- [x] `GET /healthz`
 - [ ] `main.go`: `signal.NotifyContext` + `srv.Shutdown(ctx)` with timeout
 - [ ] Verify: an in-flight 5s request completes after Ctrl+C
 
