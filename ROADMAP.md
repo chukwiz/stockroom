@@ -15,7 +15,7 @@ Concepts: project layout, `context`, OS signals, server timeouts, graceful shutd
 ## Phase 2 — PostgreSQL
 Concepts: connection pooling, migrations, repository pattern, sqlc
 - [x] `docker-compose.yml` with Postgres (+ Redis for later)
-- [ ] `golang-migrate`: `users`, `roles`, `permissions`, `role_permissions`, `user_roles`
+- [x] `golang-migrate`: `users`, `roles`, `permissions`, `role_permissions`, `user_roles`
 - [ ] `pgxpool` setup with tuned pool config
 - [ ] sqlc config + user queries; `UserRepository`
 - [ ] `GET /readyz` checks DB

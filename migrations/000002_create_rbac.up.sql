@@ -7,7 +7,7 @@ CREATE TABLE roles (
 
 CREATE TABLE permissions (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    name TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now (),
     CONSTRAINT permissions_name_unique UNIQUE (name)
 );
