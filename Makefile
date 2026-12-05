@@ -30,3 +30,5 @@ migrate-down:
 migrate-create:
 	@test -n "$(strip $(name))" || (echo "Error: name is required. Usage: make migrate-create name=..." && exit 1)
 	migrate create -ext sql -dir migrations -seq $(name)
+migrate-version:
+	migrate -path migrations -database "$(DATABASE_URL)" version
