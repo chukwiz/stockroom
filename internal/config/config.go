@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -23,6 +24,7 @@ const (
 type Config struct {
 	Env  string
 	HTTP HTTPConfig
+	DB   DBConfig
 }
 
 type HTTPConfig struct {
@@ -32,6 +34,17 @@ type HTTPConfig struct {
 	WriteTimeout      time.Duration
 	IdleTimeout       time.Duration
 	ShutdownTimeout   time.Duration
+}
+
+type DBConfig struct {
+	URL                   string
+	MaxConns              int32
+	MinConns              int32
+	MaxConnLifetime       time.Duration
+	MaxConnLifetimeJitter time.Duration
+	MaxConnIdleTime       time.Duration
+	HealthCheckPeriod     time.Duration
+	ConnectTimeout        time.Duration
 }
 
 func Load() (*Config, error) {
@@ -47,6 +60,21 @@ func LoadFrom(lookup LookupFunc) (*Config, error) {
 	idleTimeout, idleTimeoutErr := durationOr(lookup, "HTTP_IDLE_TIMEOUT", 60*time.Second)
 	shutdownTimeout, shutdownTimeoutErr := durationOr(lookup, "HTTP_SHUTDOWN_TIMEOUT", 10*time.Second)
 
+	dbURL, dbURLErr := requireString(lookup, "DATABASE_URL")
+	minConns, minConnsErr := int32Or(lookup, "DB_MIN_CONNS", 2, 0)
+	maxConns, maxConnsErr := int32Or(lookup, "DB_MAX_CONNS", 10, 1)
+
+	var connsCheck error
+	if maxConnsErr == nil && minConnsErr == nil {
+		connsCheck = checkConns("DB_MIN_CONNS", "DB_MAX_CONNS", minConns, maxConns)
+	}
+
+	maxConnLifetime, maxConnLifetimeErr := durationOr(lookup, "DB_MAX_CONN_LIFETIME", 1*time.Hour)
+	maxConnLifetimeJitter, maxConnLifetimeJitterErr := durationOr(lookup, "DB_MAX_CONN_LIFETIME_JITTER", 5*time.Minute)
+	maxConnIdleTime, maxConnIdleTimeErr := durationOr(lookup, "DB_MAX_CONN_IDLE_TIME", 30*time.Minute)
+	healthCheckPeriod, healthCheckPeriodErr := durationOr(lookup, "DB_HEALTH_CHECK_PERIOD", 1*time.Minute)
+	connectTimeout, connectTimeoutErr := durationOr(lookup, "DB_CONNECT_TIMEOUT", 5*time.Second)
+
 	httpConfig := HTTPConfig{
 		Addr:              addr,
 		ReadHeaderTimeout: readHeaderTimeout,
@@ -56,7 +84,18 @@ func LoadFrom(lookup LookupFunc) (*Config, error) {
 		ShutdownTimeout:   shutdownTimeout,
 	}
 
-	errs := errors.Join(appEnvErr, readHeaderTimeoutErr, readTimeoutErr, writeTimeoutErr, idleTimeoutErr, shutdownTimeoutErr)
+	dbConfig := DBConfig{
+		URL:                   dbURL,
+		MaxConns:              maxConns,
+		MinConns:              minConns,
+		MaxConnLifetime:       maxConnLifetime,
+		MaxConnLifetimeJitter: maxConnLifetimeJitter,
+		MaxConnIdleTime:       maxConnIdleTime,
+		HealthCheckPeriod:     healthCheckPeriod,
+		ConnectTimeout:        connectTimeout,
+	}
+
+	errs := errors.Join(appEnvErr, readHeaderTimeoutErr, readTimeoutErr, writeTimeoutErr, idleTimeoutErr, shutdownTimeoutErr, dbURLErr, maxConnsErr, minConnsErr, connsCheck, maxConnLifetimeErr, maxConnLifetimeJitterErr, maxConnIdleTimeErr, healthCheckPeriodErr, connectTimeoutErr)
 
 	if errs != nil {
 		return nil, errs
@@ -65,6 +104,7 @@ func LoadFrom(lookup LookupFunc) (*Config, error) {
 	cfg := Config{
 		Env:  appEnv,
 		HTTP: httpConfig,
+		DB:   dbConfig,
 	}
 	return &cfg, nil
 }
@@ -91,6 +131,24 @@ func stringOr(lookup LookupFunc, key, def string) string {
 	}
 
 	return def
+}
+
+func int32Or(lookup LookupFunc, key string, def, min int32) (int32, error) {
+	val, ok := lookupNonEmpty(lookup, key)
+	if !ok {
+		return def, nil
+	}
+
+	n, err := strconv.ParseInt(val, 10, 32)
+	if err != nil {
+		return 0, fmt.Errorf("%w: %s=%q: %w", ErrInvalidConfig, key, val, err)
+	}
+
+	if int32(n) < min {
+		return 0, fmt.Errorf("%w: %s=%q must be >= %d", ErrInvalidConfig, key, val, min)
+	}
+
+	return int32(n), nil
 }
 
 func durationOr(lookup LookupFunc, key string, def time.Duration) (time.Duration, error) {
@@ -123,4 +181,12 @@ func requireAppEnv(lookup LookupFunc, key string) (string, error) {
 	default:
 		return "", fmt.Errorf("%w: %s=%q: must be %q or %q", ErrInvalidConfig, key, appEnv, EnvDevelopment, EnvProduction)
 	}
+}
+
+func checkConns(minConnsKey, maxConnsKey string, minConns, maxConns int32) error {
+	if minConns > maxConns {
+		return fmt.Errorf("%w: %s=%d must be <= %s=%d", ErrInvalidConfig, minConnsKey, minConns, maxConnsKey, maxConns)
+	}
+
+	return nil
 }

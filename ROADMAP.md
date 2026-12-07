@@ -1,6 +1,6 @@
 # ROADMAP — stockroom
 
-**Current phase: 1**
+**Current phase: 2**
 
 ## Phase 1 — Skeleton
 Concepts: project layout, `context`, OS signals, server timeouts, graceful shutdown

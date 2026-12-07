@@ -9,6 +9,7 @@ import (
 	"syscall"
 
 	"github.com/chukwiz/stockroom/internal/config"
+	"github.com/chukwiz/stockroom/internal/repository"
 	"github.com/chukwiz/stockroom/internal/server"
 )
 
@@ -29,6 +30,13 @@ func run(logger *slog.Logger) error {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+
+	pool, err := repository.NewPool(ctx, cfg.DB)
+	if err != nil {
+		return fmt.Errorf("create pool: %w", err)
+	}
+	defer pool.Close()
+	logger.Info("database connected")
 
 	srv := server.New(cfg.HTTP, cfg.Env)
 	srvError := make(chan error, 1)
