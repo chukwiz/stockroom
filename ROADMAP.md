@@ -16,9 +16,9 @@ Concepts: project layout, `context`, OS signals, server timeouts, graceful shutd
 Concepts: connection pooling, migrations, repository pattern, sqlc
 - [x] `docker-compose.yml` with Postgres (+ Redis for later)
 - [x] `golang-migrate`: `users`, `roles`, `permissions`, `role_permissions`, `user_roles`
-- [ ] `pgxpool` setup with tuned pool config
-- [ ] sqlc config + user queries; `UserRepository`
-- [ ] `GET /readyz` checks DB
+- [x] `pgxpool` setup with tuned pool config
+- [x] sqlc config + user queries; `UserRepository`
+- [x] `GET /readyz` checks DB
 
 ## Phase 3 — Authentication
 Concepts: password hashing, JWT signing vs encryption, access/refresh tokens, rotation

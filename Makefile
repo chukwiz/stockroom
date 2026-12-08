@@ -3,7 +3,7 @@ export
 
 COMPOSE = docker compose
 
-.PHONY: run build up down reset restart logs psql redis-cli migrate-up migrate-down migrate-create
+.PHONY: run build up down reset restart logs psql redis-cli migrate-up migrate-down migrate-create sqlc
 
 run:
 	go run ./cmd/api
@@ -32,3 +32,6 @@ migrate-create:
 	migrate create -ext sql -dir migrations -seq $(name)
 migrate-version:
 	migrate -path migrations -database "$(DATABASE_URL)" version
+sqlc:
+	sqlc generate
+	

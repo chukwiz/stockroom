@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 
 	"github.com/chukwiz/stockroom/internal/config"
@@ -13,9 +14,11 @@ import (
 type Server struct {
 	httpServer *http.Server
 	router     *gin.Engine
+	logger     *slog.Logger
+	checks     []Check
 }
 
-func New(cfg config.HTTPConfig, env string) *Server {
+func New(cfg config.HTTPConfig, env string, logger *slog.Logger, checks ...Check) *Server {
 	if env == config.EnvProduction {
 		gin.SetMode(gin.ReleaseMode)
 	}
@@ -32,6 +35,8 @@ func New(cfg config.HTTPConfig, env string) *Server {
 			WriteTimeout:      cfg.WriteTimeout,
 			IdleTimeout:       cfg.IdleTimeout,
 		},
+		logger: logger,
+		checks: checks,
 	}
 
 	s.registerRoutes()
@@ -52,8 +57,4 @@ func (s *Server) Shutdown(ctx context.Context) error {
 	}
 
 	return nil
-}
-
-type healthResponse struct {
-	Status string `json:"status"`
 }

@@ -45,6 +45,7 @@ type DBConfig struct {
 	MaxConnIdleTime       time.Duration
 	HealthCheckPeriod     time.Duration
 	ConnectTimeout        time.Duration
+	QueryTimeout          time.Duration
 }
 
 func Load() (*Config, error) {
@@ -74,6 +75,7 @@ func LoadFrom(lookup LookupFunc) (*Config, error) {
 	maxConnIdleTime, maxConnIdleTimeErr := durationOr(lookup, "DB_MAX_CONN_IDLE_TIME", 30*time.Minute)
 	healthCheckPeriod, healthCheckPeriodErr := durationOr(lookup, "DB_HEALTH_CHECK_PERIOD", 1*time.Minute)
 	connectTimeout, connectTimeoutErr := durationOr(lookup, "DB_CONNECT_TIMEOUT", 5*time.Second)
+	queryTimeout, queryTimeoutErr := durationOr(lookup, "DB_QUERY_TIMEOUT", 3*time.Second)
 
 	httpConfig := HTTPConfig{
 		Addr:              addr,
@@ -93,9 +95,10 @@ func LoadFrom(lookup LookupFunc) (*Config, error) {
 		MaxConnIdleTime:       maxConnIdleTime,
 		HealthCheckPeriod:     healthCheckPeriod,
 		ConnectTimeout:        connectTimeout,
+		QueryTimeout:          queryTimeout,
 	}
 
-	errs := errors.Join(appEnvErr, readHeaderTimeoutErr, readTimeoutErr, writeTimeoutErr, idleTimeoutErr, shutdownTimeoutErr, dbURLErr, maxConnsErr, minConnsErr, connsCheck, maxConnLifetimeErr, maxConnLifetimeJitterErr, maxConnIdleTimeErr, healthCheckPeriodErr, connectTimeoutErr)
+	errs := errors.Join(appEnvErr, readHeaderTimeoutErr, readTimeoutErr, writeTimeoutErr, idleTimeoutErr, shutdownTimeoutErr, dbURLErr, maxConnsErr, minConnsErr, connsCheck, maxConnLifetimeErr, maxConnLifetimeJitterErr, maxConnIdleTimeErr, healthCheckPeriodErr, connectTimeoutErr, queryTimeoutErr)
 
 	if errs != nil {
 		return nil, errs

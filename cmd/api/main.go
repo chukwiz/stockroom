@@ -38,7 +38,9 @@ func run(logger *slog.Logger) error {
 	defer pool.Close()
 	logger.Info("database connected")
 
-	srv := server.New(cfg.HTTP, cfg.Env)
+	srv := server.New(cfg.HTTP, cfg.Env, logger,
+		server.Check{Name: "postgres", Ping: pool.Ping},
+	)
 	srvError := make(chan error, 1)
 
 	go func() {
